@@ -24,6 +24,7 @@ from .models import (
     CarImage,
     City,
     Model,
+    VIN_RE as VIN_PATTERN,
     VehicleType,
     listing_expiry,
 )
@@ -44,17 +45,26 @@ def get_active_promotions(car):
     ).values("promotion_type", "expires_at")
 
 PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
+VIN_RE = re.compile(VIN_PATTERN)
 MAX_IMAGE_BATCH_SIZE_BYTES = 30 * 1024 * 1024
 
 
 # Какие характеристики нужны для каждого вида транспорта
 VEHICLE_SPEC_RULES = {
     VehicleType.CAR: {"required": ("engine_type", "transmission", "drive_type", "body_type"), "cleared": ()},
-    VehicleType.MOTO: {"required": ("engine_type",), "cleared": ("drive_type", "body_type")},
-    VehicleType.MURAVEY: {"required": ("engine_type",), "cleared": ("drive_type", "body_type")},
-    VehicleType.BICYCLE: {"required": (), "cleared": ("transmission", "drive_type", "body_type")},
-    VehicleType.SCOOTER: {"required": (), "cleared": ("transmission", "drive_type", "body_type")},
+    VehicleType.MOTO: {"required": ("engine_type",), "cleared": ("drive_type", "body_type", "steering", "vin")},
+    VehicleType.MURAVEY: {"required": ("engine_type",), "cleared": ("drive_type", "body_type", "steering", "vin")},
+    VehicleType.BICYCLE: {
+        "required": (),
+        "cleared": ("transmission", "drive_type", "body_type", "steering", "vin"),
+    },
+    VehicleType.SCOOTER: {
+        "required": (),
+        "cleared": ("transmission", "drive_type", "body_type", "steering", "vin"),
+    },
 }
+# Растаможка и учёт есть только у транспорта, который регистрируют
+NO_REGISTRATION_TYPES = (VehicleType.BICYCLE, VehicleType.SCOOTER)
 
 
 class BrandSerializer(serializers.ModelSerializer):
@@ -199,6 +209,8 @@ class CarSerializer(serializers.ModelSerializer):
     # dealer ВСЕГДА выставляется на сервере (perform_create), из тела запроса игнорируется
     dealer = serializers.PrimaryKeyRelatedField(read_only=True)
     contact_phone = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    # Без валидатора модели: пробелы, дефисы и строчные буквы убирает validate_vin
+    vin = serializers.CharField(max_length=30, required=False, allow_blank=True)
     dealer_detail = CarDealerSerializer(source="dealer", read_only=True)
     murabaha = serializers.SerializerMethodField()
     images = CarImageSerializer(many=True, read_only=True)
@@ -208,6 +220,8 @@ class CarSerializer(serializers.ModelSerializer):
     promotions = serializers.SerializerMethodField()
     price_drop = serializers.SerializerMethodField()
     price_history = serializers.SerializerMethodField()
+    # Оценка цены по рынку; считается пачкой во view (context["price_estimates"])
+    price_rating = serializers.SerializerMethodField()
     # Срок размещения в днях (0 — без срока). При создании по умолчанию 30.
     duration_days = serializers.ChoiceField(
         choices=(0, *LISTING_DURATIONS), write_only=True, required=False
@@ -239,6 +253,9 @@ class CarSerializer(serializers.ModelSerializer):
             "currency": previous.currency,
             "changed_at": current.created_at,
         }
+
+    def get_price_rating(self, obj):
+        return (self.context.get("price_estimates") or {}).get(obj.pk)
 
     def get_price_history(self, obj):
         if not self.context.get("include_price_history"):
@@ -316,6 +333,12 @@ class CarSerializer(serializers.ModelSerializer):
             "vehicle_type",
             "murabaha_available",
             "murabaha",
+            "steering",
+            "customs_cleared",
+            "registered_kg",
+            "exchange_possible",
+            "negotiable",
+            "vin",
             "description",
             "contact_phone",
             "status",
@@ -328,6 +351,7 @@ class CarSerializer(serializers.ModelSerializer):
             "promotions",
             "price_drop",
             "price_history",
+            "price_rating",
             "published_at",
             "expires_at",
             "duration_days",
@@ -352,6 +376,7 @@ class CarSerializer(serializers.ModelSerializer):
             "whatsapp_clicks",
             "price_drop",
             "price_history",
+            "price_rating",
             "is_top",
             "is_highlighted",
             "is_urgent",
@@ -397,6 +422,9 @@ class CarSerializer(serializers.ModelSerializer):
                 errors[field] = "Обязательное поле."
         for field in rules["cleared"]:
             attrs[field] = ""
+        if vehicle_type in NO_REGISTRATION_TYPES:
+            attrs["customs_cleared"] = None
+            attrs["registered_kg"] = None
         if vehicle_type in (VehicleType.BICYCLE, VehicleType.SCOOTER):
             if current("engine_type") not in ("", CarEngineType.ELECTRIC):
                 attrs["engine_type"] = ""
@@ -417,6 +445,12 @@ class CarSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Год выпуска должен быть от {MIN_CAR_YEAR} до {max_year}."
             )
+        return value
+
+    def validate_vin(self, value):
+        value = re.sub(r"[\s-]", "", value or "").upper()
+        if value and not VIN_RE.match(value):
+            raise serializers.ValidationError("VIN — 17 латинских букв и цифр (без I, O, Q).")
         return value
 
     def validate_contact_phone(self, value):

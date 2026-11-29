@@ -19,6 +19,7 @@ FILTER_KEYS = (
     "vehicle_type", "search", "brand", "model", "city", "dealer",
     "price_min", "price_max", "year_min", "year_max", "mileage_min", "mileage_max",
     "engine_type", "transmission", "drive_type", "body_type", "condition", "currency", "murabaha",
+    "steering", "customs_cleared", "registered_kg", "exchange", "negotiable",
 )
 SEARCH_FIELDS = ("model__brand__name", "model__name", "city__name", "dealer__name", "description")
 MAX_SUBSCRIPTIONS_PER_CHAT = 20
@@ -378,6 +379,10 @@ def run_alerts(now=None):
             mark_blocked(watch.chat, str(exc))
             blocked.add(watch.chat_id)
             result["blocked"] += 1
+
+    from .channel import publish_pending
+
+    result["channel_posts"] = publish_pending(now)
     return result
 
 

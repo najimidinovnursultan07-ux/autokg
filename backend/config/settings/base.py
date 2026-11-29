@@ -256,6 +256,8 @@ TELEGRAM_ALERTS_BOT_TOKEN = env("TELEGRAM_BOT_USER_TOKEN", default="")
 TELEGRAM_ALERTS_BOT_USERNAME = env("TELEGRAM_BOT_USER_USERNAME", default="")
 # Необязательно: адрес вебхука, если автоопределение по запросу не подходит
 TELEGRAM_ALERTS_WEBHOOK_URL = env("TELEGRAM_ALERTS_WEBHOOK_URL", default="")
+# Канал сайта для автопостинга новых объявлений (@username или -100…); бот уведомлений — админ канала
+TELEGRAM_CHANNEL_ID = env("TELEGRAM_CHANNEL_ID", default="")
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 30 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024

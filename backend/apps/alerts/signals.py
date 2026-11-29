@@ -4,6 +4,7 @@ from django.dispatch import receiver
 
 from apps.cars.models import Car
 
+from . import channel
 from .services import (
     WATCHED_FIELDS,
     collect_deleted_car_watchers,
@@ -21,6 +22,8 @@ def car_changed(sender, instance, created, update_fields=None, raw=False, **kwar
         return  # например, счётчик просмотров — подписчикам неинтересно
     car_id = instance.pk
     transaction.on_commit(lambda: notify_for_car_in_background(car_id))
+    if instance.status == Car.Status.ACTIVE and instance.channel_posted_at is None:
+        transaction.on_commit(lambda: channel.schedule_publish(car_id))
 
 
 @receiver(pre_delete, sender=Car, dispatch_uid="alerts_car_deleted")

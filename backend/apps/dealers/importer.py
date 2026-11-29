@@ -22,6 +22,7 @@ from apps.cars.models import (
     CarCurrency,
     CarDriveType,
     CarEngineType,
+    CarSteering,
     CarTransmission,
     LISTING_DURATIONS,
     City,
@@ -48,6 +49,8 @@ COLUMNS = [
     ("body_type", "Кузов", True, CarBodyType),
     ("condition", "Состояние", True, CarCondition),
     ("color", "Цвет", False, None),
+    ("steering", "Руль", False, CarSteering),
+    ("vin", "VIN", False, None),
     ("city", "Город", True, None),
     ("contact_phone", "Телефон", False, None),
     ("description", "Описание", True, None),
@@ -59,7 +62,7 @@ LABELS.update({"non_field_errors": "Строка", "status": "Статус"})
 
 EXAMPLE_ROW = [
     "Toyota", "Camry", 2019, 1850000, "сом", 85000, 2.5, "Бензин", "Автоматическая",
-    "Передний", "Седан", "С пробегом", "белый", "Бишкек", "", "Один владелец, полное ТО у дилера.", 30,
+    "Передний", "Седан", "С пробегом", "белый", "Левый", "", "Бишкек", "", "Один владелец, полное ТО у дилера.", 30,
 ]
 
 
@@ -239,7 +242,7 @@ def _payload(values, models, cities, lookups):
     volume = _number(values.get("engine_volume"))
     if volume not in (None, "0"):
         data["engine_volume"] = volume
-    for field in ("color", "description"):
+    for field in ("color", "vin", "description"):
         if values.get(field) is not None:
             data[field] = str(values[field]).strip()
     duration = values.get("duration_days")

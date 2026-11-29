@@ -12,6 +12,12 @@ export async function getCar(id) {
   return data
 }
 
+// Похожие объявления для страницы машины
+export async function getSimilarCars(id) {
+  const { data } = await api.get(`/cars/${id}/similar/`)
+  return data
+}
+
 export async function getLookups() {
   const [brands, models, cities] = await Promise.all([
     api.get('/brands/'),

@@ -12,6 +12,7 @@ from apps.dealers.permissions import PublicReadOnly
 from apps.stats.services import record_contact, record_view
 
 from .filters import CarFilter
+from .market import estimate_prices, similar_cars
 from .models import Brand, Car, City, Model, not_expired_q
 from .pagination import CarPagination
 from .serializers import (
@@ -129,13 +130,33 @@ class CarViewSet(viewsets.ReadOnlyModelViewSet):
         context["include_price_history"] = self.action == "retrieve"
         return context
 
+    def _serialize(self, cars, many=True):
+        """Сериализация с оценкой цены по рынку (один запрос на всю пачку)."""
+        items = list(cars) if many else [cars]
+        context = self.get_serializer_context()
+        context["price_estimates"] = estimate_prices(items, public_cars_queryset())
+        return self.get_serializer_class()(cars, many=many, context=context).data
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            return self.get_paginated_response(self._serialize(page))
+        return Response(self._serialize(queryset))
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         if not is_own_dealer_view(request, instance):
             Car.objects.filter(pk=instance.pk).update(views_count=F("views_count") + 1)
             record_view(instance)
             instance.views_count = (instance.views_count or 0) + 1
-        return Response(self.get_serializer(instance).data)
+        return Response(self._serialize(instance, many=False))
+
+    @action(detail=True, methods=("get",), url_path="similar", permission_classes=(AllowAny,))
+    def similar(self, request, pk=None):
+        """Похожие объявления для блока внизу страницы машины."""
+        car = self.get_object()
+        return Response(self._serialize(similar_cars(car, public_cars_queryset())))
 
     @action(
         detail=True,

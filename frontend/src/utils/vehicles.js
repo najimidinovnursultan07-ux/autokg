@@ -13,13 +13,25 @@ export const VEHICLE_LABELS = Object.fromEntries(VEHICLE_TYPES.map((item) => [it
 
 // Какие характеристики есть у вида транспорта
 const SPECS = {
-  car: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: true, drive: true, body: true, mileage: true },
-  moto: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: false, drive: false, body: false, mileage: true },
-  muravey: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: false, drive: false, body: false, mileage: true },
+  car: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: true, drive: true, body: true, mileage: true, steering: true, vin: true, registration: true },
+  moto: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: false, drive: false, body: false, mileage: true, registration: true },
+  muravey: { engine: true, engineRequired: true, electricOnly: false, engineVolume: true, transmission: true, transmissionRequired: false, drive: false, body: false, mileage: true, registration: true },
   bicycle: { engine: true, engineRequired: false, electricOnly: true, engineVolume: false, transmission: false, transmissionRequired: false, drive: false, body: false, mileage: false },
   scooter: { engine: true, engineRequired: false, electricOnly: true, engineVolume: false, transmission: false, transmissionRequired: false, drive: false, body: false, mileage: true },
 }
 
 export function vehicleSpecs(type) {
   return SPECS[type] || SPECS.car
+}
+
+// Документы и условия продажи (как в backend/apps/cars/models.py)
+export const STEERING_LABELS = { left: 'Левый', right: 'Правый' }
+
+// null — продавец не указал; true/false — «Да»/«Нет»
+export const yesNo = (value) => (value === true ? 'Да' : value === false ? 'Нет' : null)
+
+export const PRICE_RATING = {
+  good: { label: 'Хорошая цена', hint: 'Дешевле похожих объявлений' },
+  fair: { label: 'Цена в рынке', hint: 'Как у похожих объявлений' },
+  high: { label: 'Выше рынка', hint: 'Дороже похожих объявлений' },
 }

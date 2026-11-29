@@ -17,6 +17,11 @@ class CarFilter(django_filters.FilterSet):
     mileage_max = django_filters.NumberFilter(field_name="mileage", lookup_expr="lte")
     # Только авто, отмеченные салоном, и только если салон включил мурабаху
     murabaha = django_filters.BooleanFilter(method="filter_murabaha")
+    # Растаможен / на учёте: true — только «да»; «не указано» не показываем
+    customs_cleared = django_filters.BooleanFilter(field_name="customs_cleared")
+    registered_kg = django_filters.BooleanFilter(field_name="registered_kg")
+    exchange = django_filters.BooleanFilter(field_name="exchange_possible")
+    negotiable = django_filters.BooleanFilter(field_name="negotiable")
 
     def filter_murabaha(self, queryset, name, value):
         if value:
@@ -37,6 +42,7 @@ class CarFilter(django_filters.FilterSet):
             "drive_type",
             "body_type",
             "condition",
+            "steering",
             "currency",
             "status",
         )

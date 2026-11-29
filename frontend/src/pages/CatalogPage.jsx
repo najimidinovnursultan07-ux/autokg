@@ -31,6 +31,11 @@ const emptyFilters = {
   drive_type: '',
   body_type: '',
   condition: '',
+  steering: '',
+  customs_cleared: '',
+  registered_kg: '',
+  exchange: '',
+  negotiable: '',
   murabaha: '',
   ordering: '-published_at',
 }
@@ -64,7 +69,16 @@ const filtersOptions = {
   drive_type: [['fwd', 'Передний'], ['rwd', 'Задний'], ['awd', 'Полный']],
   body_type: [['sedan', 'Седан'], ['hatchback', 'Хэтчбек'], ['suv', 'Внедорожник'], ['wagon', 'Универсал'], ['coupe', 'Купе'], ['minivan', 'Минивэн'], ['pickup', 'Пикап'], ['other', 'Другое']],
   condition: [['new', 'Новый'], ['used', 'С пробегом'], ['damaged', 'Требует ремонта']],
+  steering: [['left', 'Левый руль'], ['right', 'Правый руль']],
 }
+
+// Галочки «только да»: параметр URL → подпись
+const flagFilters = [
+  ['customs_cleared', 'Растаможен', 'растаможен'],
+  ['registered_kg', 'На учёте в КР', 'на учёте в КР'],
+  ['negotiable', 'Торг уместен', 'торг'],
+  ['exchange', 'Возможен обмен', 'обмен'],
+]
 
 const formatAmount = (value) => new Intl.NumberFormat('ru-RU').format(Number(value)).replace(/\s/g, ' ')
 
@@ -87,6 +101,9 @@ function describeFilters(filters, lookups) {
   Object.keys(filtersOptions).forEach((field) => {
     const label = filtersOptions[field].find(([value]) => value === filters[field])?.[1]
     if (label) parts.push(label.toLowerCase())
+  })
+  flagFilters.forEach(([field, , short]) => {
+    if (filters[field] === 'true') parts.push(short)
   })
   return parts.filter(Boolean).join(', ') || 'Все новые объявления'
 }
@@ -116,6 +133,11 @@ function filterApplies(field, vehicleType) {
     drive_type: specs.drive,
     body_type: specs.body,
     condition: true,
+    steering: specs.steering,
+    customs_cleared: specs.registration,
+    registered_kg: specs.registration,
+    exchange: true,
+    negotiable: true,
   }[field]
 }
 
@@ -219,7 +241,8 @@ function CatalogResults({ searchParams, setSearchParams, lookups, lookupsError }
   // Вкладка вида транспорта применяется сразу; несовместимые фильтры сбрасываются
   const selectVehicleType = (vehicleType) => {
     const next = { ...filters, vehicle_type: vehicleType, brand: '', model: '' }
-    Object.keys(filtersOptions).forEach((field) => {
+    const resettable = [...Object.keys(filtersOptions), ...flagFilters.map(([field]) => field)]
+    resettable.forEach((field) => {
       if (!filterApplies(field, vehicleType)) next[field] = ''
     })
     if (vehicleType && !vehicleSpecs(vehicleType).mileage) {
@@ -324,7 +347,11 @@ function CatalogResults({ searchParams, setSearchParams, lookups, lookupsError }
                 drive_type: 'Привод',
                 body_type: 'Кузов',
                 condition: 'Состояние',
+                steering: 'Руль',
               }[field]}<select value={filters[field]} onChange={(e) => update(field, e.target.value)}><option value="">Не важно</option>{options.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+            ))}
+            {flagFilters.filter(([field]) => filterApplies(field, filters.vehicle_type)).map(([field, label]) => (
+              <label className="checkbox-label" key={field}><input type="checkbox" checked={filters[field] === 'true'} onChange={(e) => update(field, e.target.checked ? 'true' : '')} /> {label}</label>
             ))}
             <label className="checkbox-label"><input type="checkbox" checked={filters.murabaha === 'true'} onChange={(e) => update('murabaha', e.target.checked ? 'true' : '')} /> Можно купить по мурабахе</label>
             <label className="field-label">Сортировка<select value={filters.ordering} onChange={(e) => update('ordering', e.target.value)}><option value="-published_at">Сначала новые</option><option value="price">Сначала дешевле</option><option value="-price">Сначала дороже</option><option value="-year">Сначала новее по году</option><option value="mileage">По пробегу</option></select></label>

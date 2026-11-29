@@ -88,6 +88,15 @@ class CarCondition(models.TextChoices):
     DAMAGED = "damaged", "Требует ремонта"
 
 
+class CarSteering(models.TextChoices):
+    LEFT = "left", "Левый"
+    RIGHT = "right", "Правый"
+
+
+# VIN: 17 символов, латиница и цифры без I, O, Q
+VIN_RE = r"^[A-HJ-NPR-Z0-9]{17}$"
+
+
 class Brand(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True)
@@ -162,6 +171,7 @@ class Car(models.Model):
     BodyType = CarBodyType
     Condition = CarCondition
     Currency = CarCurrency
+    Steering = CarSteering
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(
@@ -221,6 +231,20 @@ class Car(models.Model):
     color = models.CharField(max_length=50, blank=True)
     # Продаётся ли это авто по мурабахе (условия — в профиле салона)
     murabaha_available = models.BooleanField("Доступна мурабаха", default=False)
+    # Важное для покупателей в КР. Пусто / None — продавец не указал.
+    steering = models.CharField(
+        "Руль", max_length=8, choices=CarSteering.choices, blank=True, db_index=True
+    )
+    customs_cleared = models.BooleanField("Растаможен", null=True, blank=True)
+    registered_kg = models.BooleanField("На учёте в КР", null=True, blank=True)
+    exchange_possible = models.BooleanField("Возможен обмен", default=False)
+    negotiable = models.BooleanField("Торг", default=False)
+    vin = models.CharField(
+        "VIN", max_length=17, blank=True,
+        validators=[RegexValidator(regex=VIN_RE, message="VIN — 17 латинских букв и цифр (без I, O, Q).")],
+    )
+    # Когда объявление ушло в Telegram-канал сайта (чтобы не публиковать дважды)
+    channel_posted_at = models.DateTimeField("Опубликовано в канале", null=True, blank=True)
     description = models.TextField(max_length=10_000)
     contact_phone = models.CharField(
         max_length=16,
@@ -312,6 +336,10 @@ class Car(models.Model):
             models.CheckConstraint(
                 condition=Q(condition__in=CarCondition.values),
                 name="car_condition_is_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(steering__in=[*CarSteering.values, ""]),
+                name="car_steering_is_valid",
             ),
         ]
 

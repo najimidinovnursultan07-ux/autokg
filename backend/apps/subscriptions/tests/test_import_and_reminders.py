@@ -38,6 +38,7 @@ def row(**overrides):
         "brand": "Toyota", "model": "Camry", "year": 2019, "price": "1 850 000", "currency": "сом",
         "mileage": 85000, "engine_volume": 2.5, "engine_type": "Бензин", "transmission": "Автоматическая",
         "drive_type": "Передний", "body_type": "Седан", "condition": "С пробегом", "color": "белый",
+        "steering": "", "vin": "",
         "city": "бишкек", "contact_phone": "", "description": "Хорошее состояние",
         "duration_days": "",
     }
@@ -74,6 +75,12 @@ class ExcelImportTests(MarketplaceTestCase):
         self.assertEqual(cars[1].currency, "USD")
         self.assertEqual(cars[0].contact_phone, "+996700111111")  # телефон салона
         self.assertIsNotNone(cars[0].expires_at)  # по умолчанию 30 дней
+
+    def test_import_steering_and_vin_columns(self):
+        resp = self.upload(xlsx([row(steering="Правый", vin="jtdbk40e001234567")]))
+        self.assertEqual(resp.status_code, 201, resp.data)
+        car = Car.objects.get()
+        self.assertEqual((car.steering, car.vin), ("right", "JTDBK40E001234567"))
 
     def test_import_duration_column(self):
         resp = self.upload(xlsx([row(duration_days=7), row(year=2020, duration_days="без срока")]))

@@ -5,6 +5,7 @@ import useRates from '../../hooks/useRates.js'
 import { formatConvertedPrice, formatMileage, formatPrice, getCarCover, getCarTitle } from '../../utils/format.js'
 import FavoriteButton from './FavoriteButton.jsx'
 import CarBadges from './CarBadges.jsx'
+import PriceRating from './PriceRating.jsx'
 import { VEHICLE_LABELS, vehicleSpecs } from '../../utils/vehicles.js'
 
 const transmissionLabels = {
@@ -50,6 +51,13 @@ export default function CarCard({ car, featured = false }) {
           )}
         </div>
         {converted && <small className="car-card-converted">{converted}</small>}
+        {(car.price_rating || car.steering === 'right' || car.customs_cleared === false) && (
+          <div className="car-card-tags">
+            <PriceRating rating={car.price_rating} />
+            {car.steering === 'right' && <span className="car-card-tag">Правый руль</span>}
+            {car.customs_cleared === false && <span className="car-card-tag car-card-tag--warn">Не растаможен</span>}
+          </div>
+        )}
         <div className="car-card-meta">
           {vehicleSpecs(car.vehicle_type).mileage
             ? <span><Gauge size={15} />{formatMileage(car.mileage)}</span>

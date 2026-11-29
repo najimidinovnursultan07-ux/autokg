@@ -39,6 +39,12 @@ const initialForm = {
   condition: 'used',
   color: '',
   murabaha_available: false,
+  steering: 'left',
+  customs_cleared: '',
+  registered_kg: '',
+  exchange_possible: false,
+  negotiable: false,
+  vin: '',
   description: '',
   contact_phone: '',
 }
@@ -53,12 +59,16 @@ const choiceLabels = {
 
 // Значения характеристик по умолчанию при выборе вида транспорта
 const SPEC_DEFAULTS = {
-  car: { engine_type: 'petrol', transmission: 'automatic', drive_type: 'fwd', body_type: 'sedan' },
-  moto: { engine_type: 'petrol', transmission: '', drive_type: '', body_type: '' },
-  muravey: { engine_type: 'petrol', transmission: '', drive_type: '', body_type: '' },
-  bicycle: { engine_type: '', transmission: '', drive_type: '', body_type: '', engine_volume: '', mileage: '0' },
-  scooter: { engine_type: 'electric', transmission: '', drive_type: '', body_type: '', engine_volume: '' },
+  car: { engine_type: 'petrol', transmission: 'automatic', drive_type: 'fwd', body_type: 'sedan', steering: 'left' },
+  moto: { engine_type: 'petrol', transmission: '', drive_type: '', body_type: '', steering: '', vin: '' },
+  muravey: { engine_type: 'petrol', transmission: '', drive_type: '', body_type: '', steering: '', vin: '' },
+  bicycle: { engine_type: '', transmission: '', drive_type: '', body_type: '', engine_volume: '', mileage: '0', steering: '', vin: '', customs_cleared: '', registered_kg: '' },
+  scooter: { engine_type: 'electric', transmission: '', drive_type: '', body_type: '', engine_volume: '', steering: '', vin: '', customs_cleared: '', registered_kg: '' },
 }
+
+// Тройной выбор «не указано / да / нет» ↔ null / true / false
+const toTriState = (value) => (value === true ? 'true' : value === false ? 'false' : '')
+const fromTriState = (value) => (value === 'true' ? true : value === 'false' ? false : null)
 
 export default function CarFormPage() {
   const { id } = useParams()
@@ -119,6 +129,12 @@ export default function CarFormPage() {
             condition: car.condition,
             color: car.color || '',
             murabaha_available: Boolean(car.murabaha_available),
+            steering: car.steering || '',
+            customs_cleared: toTriState(car.customs_cleared),
+            registered_kg: toTriState(car.registered_kg),
+            exchange_possible: Boolean(car.exchange_possible),
+            negotiable: Boolean(car.negotiable),
+            vin: car.vin || '',
             description: car.description,
             contact_phone: car.contact_phone,
           })
@@ -197,6 +213,9 @@ export default function CarFormPage() {
         year: Number(form.year),
         mileage: Number(form.mileage || 0),
         engine_volume: form.engine_volume || null,
+        customs_cleared: fromTriState(form.customs_cleared),
+        registered_kg: fromTriState(form.registered_kg),
+        vin: form.vin.trim(),
         status,
       }
       if (duration !== '') payload.duration_days = Number(duration)
@@ -297,12 +316,26 @@ export default function CarFormPage() {
             {specs.body && <label className="field-label">Тип кузова<select value={form.body_type} onChange={update('body_type')}>{choiceLabels.body_type.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
             <label className="field-label">Состояние<select value={form.condition} onChange={update('condition')}>{choiceLabels.condition.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="field-label">Цвет<input maxLength="50" value={form.color} onChange={update('color')} placeholder="Белый" /></label>
+            {specs.steering && <label className="field-label">Руль<select value={form.steering} onChange={update('steering')}><option value="">Не указано</option><option value="left">Левый</option><option value="right">Правый</option></select>{fieldError('steering')}</label>}
+            {specs.registration && <label className="field-label">Растаможен<select value={form.customs_cleared} onChange={update('customs_cleared')}><option value="">Не указано</option><option value="true">Да</option><option value="false">Нет</option></select></label>}
+            {specs.registration && <label className="field-label">На учёте в КР<select value={form.registered_kg} onChange={update('registered_kg')}><option value="">Не указано</option><option value="true">Да</option><option value="false">Нет</option></select></label>}
+            {specs.vin && <label className="field-label">VIN<input maxLength="25" value={form.vin} onChange={update('vin')} placeholder="17 символов, необязательно" autoCapitalize="characters" spellCheck="false" />{fieldError('vin')}</label>}
             <label className="field-label">Телефон для связи<input type="tel" value={form.contact_phone} onChange={update('contact_phone')} placeholder="По умолчанию — телефон салона" />{fieldError('contact_phone')}</label>
           </div>
           <label className="checkbox-label">
             <input type="checkbox" checked={form.murabaha_available} onChange={(e) => setForm((value) => ({ ...value, murabaha_available: e.target.checked }))} />
             Доступна покупка по мурабахе
           </label>
+          <div className="checkbox-row">
+            <label className="checkbox-label">
+              <input type="checkbox" checked={form.negotiable} onChange={(e) => setForm((value) => ({ ...value, negotiable: e.target.checked }))} />
+              Торг уместен
+            </label>
+            <label className="checkbox-label">
+              <input type="checkbox" checked={form.exchange_possible} onChange={(e) => setForm((value) => ({ ...value, exchange_possible: e.target.checked }))} />
+              Возможен обмен
+            </label>
+          </div>
           <p className="field-hint">Покупатель увидит калькулятор платежа. Наценку, взнос и срок задайте в разделе <Link className="text-link" to="/dashboard/murabaha">«Мурабаха»</Link>.</p>
           <label className="field-label">Описание<textarea rows="5" maxLength="10000" required value={form.description} onChange={update('description')} placeholder="Состояние, комплектация, история обслуживания…" /><small>{form.description.length} / 10 000</small></label>
         </section>

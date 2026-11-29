@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, Building2, ChevronLeft, ChevronRight, Eye, Fuel, Gauge, GitCompareArrows, MapPin, MessageCircle, Phone, Settings2, ShieldCheck, TrendingDown, X } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { getCar, revealCarContacts } from '../api/cars.js'
+import { getCar, getSimilarCars, revealCarContacts } from '../api/cars.js'
 import { resolveMediaUrl } from '../api/client.js'
 import AdBanner from '../components/ads/AdBanner.jsx'
+import CarGrid from '../components/cars/CarGrid.jsx'
 import FavoriteButton from '../components/cars/FavoriteButton.jsx'
+import PriceRating from '../components/cars/PriceRating.jsx'
 import TelegramAlertButton from '../components/alerts/TelegramAlertButton.jsx'
 import { createPriceWatch } from '../api/alerts.js'
 import MurabahaCalculator from '../components/cars/MurabahaCalculator.jsx'
@@ -12,7 +14,7 @@ import ShareButtons from '../components/cars/ShareButtons.jsx'
 import { ErrorState, LoadingState } from '../components/common/States.jsx'
 import { getErrorMessage } from '../utils/errors.js'
 import { formatConvertedPrice, formatDate, formatEngineVolume, formatMileage, formatPrice, getCarTitle } from '../utils/format.js'
-import { VEHICLE_LABELS, vehicleSpecs } from '../utils/vehicles.js'
+import { STEERING_LABELS, VEHICLE_LABELS, vehicleSpecs, yesNo } from '../utils/vehicles.js'
 import { whatsappLink } from '../utils/contacts.js'
 import useRates from '../hooks/useRates.js'
 import { addToCompare, isInCompare, removeFromCompare } from '../utils/compare.js'
@@ -127,6 +129,7 @@ export default function CarDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [inCompare, setInCompare] = useState(false)
+  const [similar, setSimilar] = useState({ id: null, items: [] })
   const rates = useRates()
   usePageMeta(
     car ? `${getCarTitle(car)} — ${formatPrice(car.price, car.currency)}` : '',
@@ -166,6 +169,13 @@ export default function CarDetailPage() {
     loadCar()
   }, [loadCar])
 
+  // Похожие грузим отдельно: страница машины не ждёт этот запрос
+  useEffect(() => {
+    let active = true
+    getSimilarCars(id).then((items) => { if (active) setSimilar({ id, items: items || [] }) }).catch(() => {})
+    return () => { active = false }
+  }, [id])
+
   // Lightbox keyboard navigation
   useEffect(() => {
     if (!lightbox) return
@@ -200,6 +210,11 @@ export default function CarDetailPage() {
     ...(specs.body ? [['Кузов', labels.body_type[car.body_type] || '—']] : []),
     ['Состояние', labels.condition[car.condition] || car.condition],
     ...(car.color ? [['Цвет', car.color]] : []),
+    ...(specs.steering && car.steering ? [['Руль', STEERING_LABELS[car.steering]]] : []),
+    ...(specs.registration && yesNo(car.customs_cleared) ? [['Растаможен', yesNo(car.customs_cleared)]] : []),
+    ...(specs.registration && yesNo(car.registered_kg) ? [['На учёте в КР', yesNo(car.registered_kg)]] : []),
+    ...(car.exchange_possible ? [['Обмен', 'Возможен']] : []),
+    ...(specs.vin && car.vin ? [['VIN', car.vin]] : []),
   ]
 
   return (
@@ -259,11 +274,13 @@ export default function CarDetailPage() {
           {car.price_drop && (
             <s className="detail-old-price">{formatPrice(car.price_drop.old_price, car.price_drop.currency)}</s>
           )}
+          {car.negotiable && <span className="detail-negotiable">Торг уместен</span>}
           {formatConvertedPrice(car.price, car.currency, rates) && (
             <span className="detail-converted-price" title={`По курсу НБКР на ${rates.date}: 1 $ = ${Number(rates.rates.USD).toFixed(2)} сом`}>
               {formatConvertedPrice(car.price, car.currency, rates)} <small>по курсу НБКР</small>
             </span>
           )}
+          <PriceRating rating={car.price_rating} detailed />
 
           {/* Dealer блок */}
           {car.dealer_detail ? (
@@ -324,6 +341,13 @@ export default function CarDetailPage() {
           </div>
         </aside>
       </div>
+
+      {similar.id === id && similar.items.length > 0 && (
+        <section className="similar-section">
+          <h2>Похожие объявления</h2>
+          <CarGrid cars={similar.items} />
+        </section>
+      )}
 
       {/* Lightbox */}
       {lightbox && (
