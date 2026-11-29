@@ -2,7 +2,9 @@ import { ArrowUpRight, Mail, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { versionDetails, versionLabel } from '../../utils/version.js'
+import { INSTAGRAM_URL, TELEGRAM_CHANNEL_URL } from '../../utils/contacts.js'
 import InstallAppButton from './InstallAppButton.jsx'
+import { InstagramIcon, TelegramIcon } from './SocialIcons.jsx'
 
 const currentYear = new Date().getFullYear()
 
@@ -39,6 +41,8 @@ export default function Footer() {
           ) : (
             <Link to="/contacts">Помощь и контакты <ArrowUpRight size={14} /></Link>
           )}
+          <a href={TELEGRAM_CHANNEL_URL} target="_blank" rel="noreferrer"><TelegramIcon size={15} /> Telegram-канал</a>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer"><InstagramIcon size={15} /> Instagram</a>
         </div>
       </div>
       <div className="container footer-bottom">

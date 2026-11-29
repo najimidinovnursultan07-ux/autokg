@@ -7,3 +7,7 @@ export function whatsappLink(phone, message = '') {
   if (!digits) return ''
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ''}`
 }
+
+// Соцсети AutoBuy (футер)
+export const TELEGRAM_CHANNEL_URL = 'https://t.me/+gj_oIAT004FlMDRi'
+export const INSTAGRAM_URL = 'https://www.instagram.com/autobuy_kgz/'
