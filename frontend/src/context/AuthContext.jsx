@@ -9,6 +9,7 @@ import {
 import { api, ensureCsrfCookie, setAccessToken } from '../api/client.js'
 import * as authApi from '../api/auth.js'
 import { useToast } from './ToastContext.jsx'
+import { stopActingAsDealer } from '../utils/actingDealer.js'
 
 const AuthContext = createContext(null)
 let sessionBootstrapPromise = null
@@ -112,6 +113,7 @@ export function AuthProvider({ children }) {
         'error',
       )
     } finally {
+      stopActingAsDealer()
       setAccessToken(null)
       setUser(null)
     }

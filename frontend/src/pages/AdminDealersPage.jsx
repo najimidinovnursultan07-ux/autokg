@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Building2, Edit3, ImagePlus, Plus, Power, Search, Trash2, UserCog, Wand2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Building2, Edit3, ImagePlus, LogIn, Plus, Power, Search, Trash2, UserCog, Wand2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { getLookups } from '../api/cars.js'
 import { resolveMediaUrl } from '../api/client.js'
 import {
@@ -12,11 +12,18 @@ import LocationPicker from '../components/dealers/LocationPicker.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { getErrorMessage } from '../utils/errors.js'
 import { generatePassword } from '../utils/password.js'
+import { startActingAsDealer } from '../utils/actingDealer.js'
 
 const emptyForm = { name: '', slug: '', phone: '', whatsapp: '', address: '', latitude: '', longitude: '', city: '', description: '', is_active: true }
 const MAX_LOGO = 5 * 1024 * 1024
 
 export default function AdminDealersPage() {
+  const navigate = useNavigate()
+  // Администратор работает в кабинете салона: те же формы, что у менеджера
+  const openCabinet = (dealer) => {
+    startActingAsDealer(dealer)
+    navigate('/dashboard')
+  }
   const { notify } = useToast()
   const [dealers, setDealers] = useState([])
   const [cities, setCities] = useState([])
@@ -153,6 +160,7 @@ export default function AdminDealersPage() {
                   <td><span className={`admin-status ${d.is_active ? 'admin-status--active' : 'admin-status--blocked'}`}>{d.is_active ? 'Активен' : 'Отключён'}</span></td>
                   <td>
                     <div className="table-actions">
+                      <button className="icon-action" type="button" onClick={() => openCabinet(d)} title="Открыть кабинет салона" aria-label={`Открыть кабинет салона ${d.name}`}><LogIn size={16} /></button>
                       <button className="icon-action" type="button" onClick={() => open(d)} title="Изменить" aria-label="Изменить"><Edit3 size={16} /></button>
                       <button className={`icon-action ${d.is_active ? 'icon-action--danger' : ''}`} type="button" onClick={() => toggle(d)} title={d.is_active ? 'Отключить' : 'Включить'} aria-label={d.is_active ? 'Отключить' : 'Включить'}><Power size={16} /></button>
                       <button className="icon-action icon-action--danger" type="button" onClick={() => setConfirmDelete(d)} title="Удалить" aria-label="Удалить"><Trash2 size={16} /></button>

@@ -48,6 +48,11 @@ class IsDealerRole(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
+        if is_admin(user):
+            # Администратор — только в кабинете выбранного салона (заголовок X-Act-As-Dealer)
+            from .acting import acting_dealer
+
+            return acting_dealer(request) is not None
         if not is_dealer(user):
             return False
         if not user.dealer.is_active:

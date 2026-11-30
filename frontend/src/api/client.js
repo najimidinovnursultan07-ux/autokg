@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { getActingDealer } from '../utils/actingDealer.js'
 
 const browserOrigin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
 const browserHostname = typeof window === 'undefined' ? 'localhost' : window.location.hostname
@@ -39,6 +40,16 @@ export const api = axios.create({
   headers: { Accept: 'application/json' },
 })
 
+// Администратор в кабинете салона: запросы кабинета идут от имени выбранного салона
+api.interceptors.request.use((config) => {
+  const acting = getActingDealer()
+  if (acting && /^\/?dashboard\//.test(config.url || '')) {
+    config.headers = config.headers || {}
+    config.headers['X-Act-As-Dealer'] = String(acting.id)
+  }
+  return config
+})
+
 const axiosGet = api.get.bind(api)
 api.get = (url, config = {}) => {
   if (config.signal || config.cancelToken) return axiosGet(url, config)
@@ -51,6 +62,7 @@ api.get = (url, config = {}) => {
   const key = JSON.stringify({
     requestUrl,
     authorization,
+    acting: getActingDealer()?.id || null,
     responseType: config.responseType || 'json',
     withCredentials: config.withCredentials ?? api.defaults.withCredentials,
   })

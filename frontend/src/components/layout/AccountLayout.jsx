@@ -1,9 +1,10 @@
-import { AlertTriangle, Building2, CarFront, FileBarChart, Gem, Landmark, LogOut, Plus, Settings } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Building2, CarFront, FileBarChart, Gem, Landmark, LogOut, Plus, Settings, ShieldCheck } from 'lucide-react'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LoadingState } from '../common/States.jsx'
 import { getMySubscription } from '../../api/subscriptions.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { getActingDealer, stopActingAsDealer } from '../../utils/actingDealer.js'
 
 // Кабинет автосалона (role=dealer)
 const navigation = [
@@ -32,6 +33,14 @@ export default function AccountLayout() {
 
   useEffect(() => { reloadSubscription() }, [reloadSubscription, pathname])
 
+  // Администратор открыл кабинет салона из админки
+  const acting = user?.role === 'admin' ? getActingDealer() : null
+  const items = acting ? navigation.filter((item) => item.to !== '/dashboard/account') : navigation
+  const leaveCabinet = () => {
+    stopActingAsDealer()
+    navigate('/admin/dealers')
+  }
+
   const logout = async () => {
     setLoggingOut(true)
     await signOut()
@@ -44,12 +53,12 @@ export default function AccountLayout() {
         <div className="account-identity">
           <span className="account-avatar"><Building2 size={22} /></span>
           <span className="account-identity-copy">
-            <strong>{user?.dealer_name || 'Автосалон'}</strong>
-            <span>{user?.email}</span>
+            <strong>{acting?.name || user?.dealer_name || 'Автосалон'}</strong>
+            <span>{acting ? `Администратор: ${user?.email}` : user?.email}</span>
           </span>
         </div>
         <nav className="account-navigation" aria-label="Кабинет автосалона">
-          {navigation.map(({ label, to, icon: Icon, end }) => (
+          {items.map(({ label, to, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -60,14 +69,28 @@ export default function AccountLayout() {
               <span>{label}</span>
             </NavLink>
           ))}
-          <button type="button" className="account-nav-link account-logout" onClick={logout} disabled={loggingOut}>
-            <LogOut size={17} />
-            <span>{loggingOut ? 'Выходим…' : 'Выйти'}</span>
-          </button>
+          {acting ? (
+            <button type="button" className="account-nav-link account-logout" onClick={leaveCabinet}>
+              <ArrowLeft size={17} />
+              <span>Вернуться в админку</span>
+            </button>
+          ) : (
+            <button type="button" className="account-nav-link account-logout" onClick={logout} disabled={loggingOut}>
+              <LogOut size={17} />
+              <span>{loggingOut ? 'Выходим…' : 'Выйти'}</span>
+            </button>
+          )}
         </nav>
       </aside>
       <main className="account-main">
-        {user?.dealer_is_active === false && (
+        {acting && (
+          <div className="acting-banner" role="status">
+            <ShieldCheck size={17} />
+            <span>Вы в кабинете салона <strong>«{acting.name}»</strong> как администратор. Все изменения сохраняются в этом салоне.</span>
+            <button type="button" onClick={leaveCabinet}>Выйти</button>
+          </div>
+        )}
+        {!acting && user?.dealer_is_active === false && (
           <div className="form-alert dealer-blocked-alert" role="alert">
             <AlertTriangle size={17} />
             <span>Ваш автосалон отключён администратором: объявления скрыты с сайта, редактирование недоступно.</span>

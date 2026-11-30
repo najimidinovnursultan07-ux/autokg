@@ -34,6 +34,7 @@ from apps.subscriptions.services import current_plan_subquery, current_subscript
 
 from .importer import ImportFileError, build_template, import_cars
 
+from .acting import acting_dealer, acting_dealer_id
 from .models import Dealer, DealerReview
 from .permissions import IsAdminRole, IsDealerOwnerOrAdmin, IsDealerRole
 from .serializers import (
@@ -161,12 +162,12 @@ class DealerProfileView(APIView):
 
     def get(self, request):
         return Response(
-            DealerProfileSerializer(request.user.dealer, context={"request": request}).data
+            DealerProfileSerializer(acting_dealer(request), context={"request": request}).data
         )
 
     def patch(self, request):
         serializer = DealerProfileSerializer(
-            request.user.dealer,
+            acting_dealer(request),
             data=request.data,
             partial=True,
             context={"request": request},
@@ -194,7 +195,7 @@ class DashboardCarViewSet(viewsets.ModelViewSet):
     lookup_value_regex = "[0-9a-f-]{36}"
 
     def get_queryset(self):
-        qs = Car.objects.filter(dealer_id=self.request.user.dealer_id)
+        qs = Car.objects.filter(dealer_id=acting_dealer_id(self.request))
         expired = self.request.query_params.get("expired")
         if expired in ("1", "true"):
             qs = qs.filter(status=Car.Status.ACTIVE, expires_at__lte=timezone.now())
@@ -209,10 +210,10 @@ class DashboardCarViewSet(viewsets.ModelViewSet):
         user = self.request.user
         car_status = serializer.validated_data.get("status", Car.Status.ACTIVE)
         if car_status == Car.Status.ACTIVE:
-            ensure_can_publish(user.dealer)  # лимит тарифа
+            ensure_can_publish(acting_dealer(self.request))  # лимит тарифа
         serializer.save(
             owner=user,
-            dealer=user.dealer,
+            dealer=acting_dealer(self.request),
             published_at=timezone.now() if car_status == Car.Status.ACTIVE else None,
         )
 
@@ -234,7 +235,7 @@ class DashboardCarViewSet(viewsets.ModelViewSet):
     # ── Загрузка из Excel (тарифы с has_excel_import) ──
 
     def _require_excel_import(self):
-        subscription = current_subscription(self.request.user.dealer)
+        subscription = current_subscription(acting_dealer(self.request))
         if not subscription or not subscription.plan.has_excel_import:
             return Response(
                 {"detail": "Загрузка из Excel доступна на тарифах «Бизнес» и «Премиум»."},
@@ -270,7 +271,7 @@ class DashboardCarViewSet(viewsets.ModelViewSet):
         publish = str(request.data.get("publish", "")).lower() in ("1", "true", "on")
         try:
             result, errors = import_cars(
-                upload, user=request.user, dealer=request.user.dealer, publish=publish
+                upload, user=request.user, dealer=acting_dealer(request), publish=publish
             )
         except ImportFileError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)

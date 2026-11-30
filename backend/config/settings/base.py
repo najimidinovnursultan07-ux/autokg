@@ -197,6 +197,10 @@ CORS_ALLOWED_ORIGINS = env.list(
     default=[],
 )
 CORS_ALLOW_CREDENTIALS = True
+# X-Act-As-Dealer — администратор работает в кабинете салона (apps/dealers/acting.py)
+from corsheaders.defaults import default_headers  # noqa: E402
+
+CORS_ALLOW_HEADERS = (*default_headers, "x-act-as-dealer")
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",
     default=[],

@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.dealers.acting import acting_dealer
 from apps.dealers.models import Dealer
 from apps.dealers.permissions import IsDealerRole
 
@@ -19,7 +20,7 @@ class DealerReportView(APIView):
 
     def get(self, request):
         month = parse_month(request.query_params.get("month"))
-        return Response(build_dealer_report(request.user.dealer, month))
+        return Response(build_dealer_report(acting_dealer(request), month))
 
 
 class DealerReportPdfView(APIView):
@@ -29,7 +30,7 @@ class DealerReportPdfView(APIView):
 
     def get(self, request):
         month = parse_month(request.query_params.get("month"))
-        dealer = request.user.dealer
+        dealer = acting_dealer(request)
         with transaction.atomic():
             Dealer.objects.select_for_update().get(pk=dealer.pk)  # два клика одновременно не обойдут лимит
             left, _ = downloads_left(dealer)

@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cars.models import Car
+from apps.dealers.acting import acting_dealer
 from apps.dealers.models import Dealer
 from apps.dealers.permissions import IsAdminRole, IsDealerRole
 
@@ -54,7 +55,7 @@ class MySubscriptionView(APIView):
     permission_classes = [IsDealerRole]
 
     def get(self, request):
-        dealer = request.user.dealer
+        dealer = acting_dealer(request)
         subscription = current_subscription(dealer)
         upcoming = (
             Subscription.objects.filter(dealer=dealer, starts_at__gt=timezone.now())
@@ -77,7 +78,7 @@ class PlanRequestCreateView(APIView):
     def post(self, request):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dealer = request.user.dealer
+        dealer = acting_dealer(request)
         existing = PlanRequest.objects.filter(dealer=dealer, status=PlanRequest.Status.NEW).first()
         if existing:
             for key, value in serializer.validated_data.items():
@@ -101,7 +102,7 @@ class PromoteView(APIView):
     def post(self, request):
         serializer = PromoteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dealer = request.user.dealer
+        dealer = acting_dealer(request)
         car = get_object_or_404(Car, pk=serializer.validated_data["car_id"], dealer=dealer)
         promotion = use_promotion(dealer, car, serializer.validated_data["promotion_type"])
         return Response(
@@ -121,7 +122,7 @@ class StatsExportView(APIView):
     permission_classes = [IsDealerRole]
 
     def get(self, request):
-        dealer = request.user.dealer
+        dealer = acting_dealer(request)
         subscription = current_subscription(dealer)
         if not subscription or subscription.plan.stats_level != Plan.StatsLevel.EXPORT:
             return Response(

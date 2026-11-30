@@ -61,7 +61,7 @@ export default function App() {
         <Route path="admin/login" element={<Navigate to="/login" replace />} />
 
         {/* Кабинет автосалона — только role=dealer */}
-        <Route element={<ProtectedRoute roles={['dealer']} />}>
+        <Route element={<ProtectedRoute roles={['dealer']} allowActingAdmin />}>
           <Route element={<AccountLayout />}>
             <Route path="dashboard" element={<DealerDashboardPage />} />
             <Route path="dashboard/cars/new" element={<CarFormPage />} />
