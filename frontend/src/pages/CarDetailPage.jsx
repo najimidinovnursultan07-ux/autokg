@@ -19,6 +19,7 @@ import { whatsappLink } from '../utils/contacts.js'
 import useRates from '../hooks/useRates.js'
 import { addToCompare, isInCompare, removeFromCompare } from '../utils/compare.js'
 import { usePageMeta } from '../hooks/usePageMeta.js'
+import { trackEvent } from '../utils/analytics.js'
 
 const labels = {
   engine_type: { petrol: 'Бензин', diesel: 'Дизель', hybrid: 'Гибрид', electric: 'Электро', lpg: 'Газ', other: 'Другое' },
@@ -38,6 +39,7 @@ function SellerContacts({ car }) {
     setError('')
     const data = await revealCarContacts(car.id, kind)
     setContacts(data)
+    trackEvent(kind === 'phone' ? 'contact_phone' : 'contact_whatsapp', { dealer: car.dealer_detail?.slug || '', brand: car.brand || '' })
     return data
   }
 
@@ -238,6 +240,7 @@ export default function CarDetailPage() {
             label="Следить за ценой"
             title="Бот в Telegram сообщит, если цена снизится"
             request={() => createPriceWatch(car.id)}
+            event="telegram_price_watch"
           />
           <FavoriteButton car={car} className="detail-favorite" />
         </div>

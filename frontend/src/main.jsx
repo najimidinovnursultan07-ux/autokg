@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import AnalyticsTracker from './components/routing/AnalyticsTracker.jsx'
 import ScrollToTop from './components/routing/ScrollToTop.jsx'
 import App from './App.jsx'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
@@ -20,6 +21,7 @@ initLanguage().then(() => {
     <StrictMode>
       <BrowserRouter>
         <ScrollToTop />
+        <AnalyticsTracker />
         <ToastProvider>
           <AuthProvider>
             <FavoritesProvider>

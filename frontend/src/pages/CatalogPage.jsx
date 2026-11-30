@@ -368,6 +368,7 @@ function CatalogResults({ searchParams, setSearchParams, lookups, lookupsError }
               className="catalog-alert-btn"
               label="Получать новые в Telegram"
               title="Бот пришлёт новые объявления по выбранным фильтрам"
+              event="telegram_search_alert"
               request={() => createSearchAlert(alertFilters(appliedFilters), describeFilters(appliedFilters, lookups))}
             />
           </div>

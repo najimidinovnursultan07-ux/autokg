@@ -96,3 +96,23 @@
   [marketing.md](marketing.md) → «Customer words» (с разрешения — для отзывов).
 - Появились настоящие цифры и отзывы — обновить Reels и страницу тарифов.
 - Решить, нужен ли платный таргет на покупателей (когда будет 200+ машин).
+
+## Ссылки с метками (UTM) — чтобы видеть, откуда пришли
+
+Аналитика (Google Analytics / Яндекс.Метрика) показывает источник по меткам в ссылке.
+Везде, где ставишь ссылку на сайт, используй свою:
+
+| Где | Ссылка |
+|---|---|
+| Instagram — шапка профиля | `https://autobuy-kg.vercel.app/?utm_source=instagram&utm_medium=bio` |
+| Instagram — Reels для салонов | `https://autobuy-kg.vercel.app/pricing?utm_source=instagram&utm_medium=reels&utm_campaign=salony` |
+| Telegram-канал — описание | `https://autobuy-kg.vercel.app/?utm_source=telegram&utm_medium=channel` |
+| TikTok — профиль | `https://autobuy-kg.vercel.app/?utm_source=tiktok&utm_medium=bio` |
+| Листовка (QR «Тарифы») | `https://autobuy-kg.vercel.app/pricing?utm_source=flyer&utm_medium=print&utm_campaign=salony` |
+| Сообщения салонам в WhatsApp | `https://autobuy-kg.vercel.app/pricing?utm_source=whatsapp&utm_medium=outreach` |
+
+Цели в аналитике (настраиваются сами, ничего делать не нужно):
+`contact_phone` и `contact_whatsapp` — покупатель открыл номер / написал салону со страницы машины;
+`whatsapp_click` — любой клик по ссылке WhatsApp; `telegram_search_alert`, `telegram_price_watch` —
+подписка в Telegram. В Яндекс.Метрике цели типа «JavaScript-событие» с этими именами нужно
+один раз добавить в настройках счётчика, иначе они не покажутся в отчётах.

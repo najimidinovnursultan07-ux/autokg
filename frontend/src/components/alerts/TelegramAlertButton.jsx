@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { BellRing } from 'lucide-react'
 import { useToast } from '../../context/ToastContext.jsx'
+import { trackEvent } from '../../utils/analytics.js'
 import { getErrorMessage } from '../../utils/errors.js'
 
 /**
  * Кнопка подписки через Telegram-бота: создаёт подписку на сервере
  * и открывает бота по ссылке с одноразовым токеном (там нужно нажать «Старт»).
  */
-export default function TelegramAlertButton({ request, label, className = '', title }) {
+export default function TelegramAlertButton({ request, label, className = '', title, event = 'telegram_subscribe' }) {
   const { notify } = useToast()
   const [busy, setBusy] = useState(false)
 
@@ -24,6 +25,7 @@ export default function TelegramAlertButton({ request, label, className = '', ti
       } else {
         window.location.href = url
       }
+      trackEvent(event)
       notify('Откройте бота в Telegram и нажмите «Старт» — подписка заработает.', 'success')
     } catch (error) {
       tab?.close()
