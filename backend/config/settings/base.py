@@ -240,11 +240,21 @@ FINIK_API_URL = env("FINIK_API_URL", default="https://api.finik.kg/v1")
 
 # Уведомления о тарифах: Telegram-бот пишет администратору площадки
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
-TELEGRAM_ADMIN_CHAT_ID = env("TELEGRAM_ADMIN_CHAT_ID", default="")
+# Второй получатель — отдельной переменной *_USER2 (или списком через запятую в основной)
+_ADMIN_CHAT_MAIN = env("TELEGRAM_ADMIN_CHAT_ID", default="")
+TELEGRAM_ADMIN_CHAT_ID = ",".join(
+    filter(None, [_ADMIN_CHAT_MAIN, env("TELEGRAM_ADMIN_CHAT_ID_USER2", default="")])
+)
 # 2FA для администраторов: код входа приходит в Telegram.
 # Отдельный бот и чат для кодов; если не заданы — берутся TELEGRAM_BOT_TOKEN / TELEGRAM_ADMIN_CHAT_ID.
 TELEGRAM_BOT_ADMIN_TOKEN = env("TELEGRAM_BOT_ADMIN_TOKEN", default="")
-TELEGRAM_ADMIN_2FA_CHAT_ID = env("TELEGRAM_ADMIN_2FA_CHAT_ID", default="")
+_ADMIN_2FA_MAIN = env("TELEGRAM_ADMIN_2FA_CHAT_ID", default="")
+_ADMIN_2FA_USER2 = env("TELEGRAM_ADMIN_2FA_CHAT_ID_USER2", default="")
+# Если основного чата для кодов нет, коды идут в основной чат уведомлений — второй получатель
+# добавляется к нему, а не заменяет его
+TELEGRAM_ADMIN_2FA_CHAT_ID = ",".join(
+    filter(None, [_ADMIN_2FA_MAIN or (_ADMIN_CHAT_MAIN if _ADMIN_2FA_USER2 else ""), _ADMIN_2FA_USER2])
+)
 # Аварийно отключить (например, Telegram недоступен): ADMIN_2FA_ENABLED=false
 ADMIN_2FA_ENABLED = env.bool("ADMIN_2FA_ENABLED", default=True)
 # Секрет для ежедневного запуска напоминаний по HTTP (GitHub Actions / внешний cron)
