@@ -28,12 +28,26 @@ def frontend_url(path):
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}"
 
 
+def chat_ids(value):
+    """Один или несколько чатов: «123» или «123, 456» (через запятую или пробел)."""
+    return [part for part in str(value or "").replace(",", " ").split() if part]
+
+
 def send_telegram(text, token=None, chat_id=None):
+    """
+    Отправляет сообщение во все указанные чаты. True — если дошло хотя бы в один.
+    Каждый получатель должен сначала нажать «Старт» у бота, иначе Telegram ответит «chat not found».
+    """
     # Отдельного бота для уведомлений нет — пишет бот кодов входа (TELEGRAM_BOT_ADMIN_TOKEN)
     token = token or settings.TELEGRAM_BOT_TOKEN or getattr(settings, "TELEGRAM_BOT_ADMIN_TOKEN", "")
     chat_id = chat_id or settings.TELEGRAM_ADMIN_CHAT_ID or getattr(settings, "TELEGRAM_ADMIN_2FA_CHAT_ID", "")
-    if not token or not chat_id:
+    targets = chat_ids(chat_id)
+    if not token or not targets:
         return False
+    return any([_send_one(token, target, text) for target in targets])
+
+
+def _send_one(token, chat_id, text):
     body = json.dumps({"chat_id": chat_id, "text": text, "disable_web_page_preview": True}).encode()
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",
@@ -50,10 +64,10 @@ def send_telegram(text, token=None, chat_id=None):
             reason = json.load(exc).get("description", "")
         except Exception:
             reason = ""
-        logger.error("Telegram отклонил сообщение (HTTP %s): %s", exc.code, reason or "без описания")
+        logger.error("Telegram отклонил сообщение для чата %s (HTTP %s): %s", chat_id, exc.code, reason or "без описания")
         return False
     except Exception as exc:
-        logger.error("Не удалось отправить сообщение в Telegram: %s", type(exc).__name__)
+        logger.error("Не удалось отправить сообщение в Telegram (чат %s): %s", chat_id, type(exc).__name__)
         return False
 
 

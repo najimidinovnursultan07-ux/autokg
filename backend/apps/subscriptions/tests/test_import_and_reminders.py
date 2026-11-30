@@ -1,6 +1,7 @@
+import json
 from datetime import timedelta
 from io import BytesIO, StringIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -216,3 +217,24 @@ class TelegramFallbackTests(MarketplaceTestCase):
             urlopen.return_value.__enter__.return_value.status = 200
             self.assertTrue(notifications.send_telegram("тест"))
         self.assertIn("/botadmin-bot/sendMessage", urlopen.call_args[0][0].full_url)
+
+    @override_settings(TELEGRAM_BOT_TOKEN="bot", TELEGRAM_ADMIN_CHAT_ID="42, 8893082414")
+    def test_notifications_go_to_every_chat_and_survive_one_failure(self):
+        import urllib.error
+
+        from apps.subscriptions import notifications
+
+        sent = []
+
+        def fake_urlopen(request, timeout):
+            chat = json.loads(request.data)["chat_id"]
+            sent.append(chat)
+            if chat == "42":
+                raise urllib.error.HTTPError(request.full_url, 400, "Bad Request", {}, None)
+            response = MagicMock()
+            response.__enter__.return_value.status = 200
+            return response
+
+        with patch("apps.subscriptions.notifications.urllib.request.urlopen", side_effect=fake_urlopen):
+            self.assertTrue(notifications.send_telegram("тест"))
+        self.assertEqual(sent, ["42", "8893082414"])
