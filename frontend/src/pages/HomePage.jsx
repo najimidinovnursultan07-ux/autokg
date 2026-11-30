@@ -222,7 +222,7 @@ export default function HomePage() {
           </section>
 
           {/* Категории по типу кузова */}
-          <Shelf title="Что ищете?" allTo="/catalog" variant="categories">
+          <Shelf title="Что ищете?" allTo="/catalog" variant="categories" arrows={false}>
             {BODY_TYPES.map(([value, label, image]) => (
               <Link key={value} to={`/catalog?body_type=${value}`} className="category-tile">
                 <span className="category-tile-img">

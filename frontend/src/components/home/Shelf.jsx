@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
  * Горизонтальная лента в стиле мобильного приложения:
  * заголовок + кнопка «Все», прокрутка свайпом, стрелки на десктопе.
  */
-export default function Shelf({ title, icon, allTo, allLabel = 'Все', children, variant = '' }) {
+export default function Shelf({ title, icon, allTo, allLabel = 'Все', children, variant = '', arrows = true }) {
   const trackRef = useRef(null)
 
   const scroll = (direction) => {
@@ -20,8 +20,10 @@ export default function Shelf({ title, icon, allTo, allLabel = 'Все', childre
       <div className="shelf-head container">
         <h2>{icon}{title}</h2>
         <div className="shelf-head-actions">
-          <button type="button" className="shelf-arrow" onClick={() => scroll(-1)} aria-label="Прокрутить назад"><ChevronLeft size={18} /></button>
-          <button type="button" className="shelf-arrow" onClick={() => scroll(1)} aria-label="Прокрутить вперёд"><ChevronRight size={18} /></button>
+          {arrows && <>
+            <button type="button" className="shelf-arrow" onClick={() => scroll(-1)} aria-label="Прокрутить назад"><ChevronLeft size={18} /></button>
+            <button type="button" className="shelf-arrow" onClick={() => scroll(1)} aria-label="Прокрутить вперёд"><ChevronRight size={18} /></button>
+          </>}
           {allTo && <Link className="shelf-all" to={allTo}>{allLabel} <ChevronRight size={16} /></Link>}
         </div>
       </div>

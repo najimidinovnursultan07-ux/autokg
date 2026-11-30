@@ -1317,10 +1317,18 @@ h1, h2, h3 { font-family: Manrope, 'DM Sans', sans-serif; letter-spacing: -.035e
 .dealer-tile strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .dealer-tile small { margin-top: -4px; color: var(--muted); font-size: 12px; }
 
-.category-tile { display: flex; width: 116px; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; }
-.category-tile-img { display: grid; width: 116px; height: 88px; place-items: center; overflow: hidden; border-radius: 20px; background: #eef1f5; color: #94a3b8; transition: transform .18s; }
-.category-tile:hover .category-tile-img { transform: scale(1.04); }
-.category-tile-img img { width: 100%; height: 100%; object-fit: cover; }
+/* Типы кузова: карточка «фото + подпись» */
+.category-tile { display: flex; width: 132px; flex-direction: column; overflow: hidden; border-radius: 18px; background: white; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 14px; font-weight: 700; text-align: center; transition: box-shadow .18s, transform .18s; }
+.category-tile > span:last-child { padding: 10px 6px 12px; white-space: nowrap; }
+.category-tile-img { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: #eef1f5; }
+.category-tile-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.category-tile:hover { box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px rgba(15, 23, 42, .10); transform: translateY(-2px); }
+.category-tile:hover .category-tile-img img { transform: scale(1.05); }
+/* На широком экране все 7 типов помещаются: ровная сетка на всю ширину вместо ленты */
+@media (min-width: 901px) {
+  .shelf--categories .shelf-track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
+  .shelf--categories .category-tile { width: auto; }
+}
 
 .brand-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 6px; border-radius: 999px; background: white; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; white-space: nowrap; }
 .brand-chip span { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: #eef1f5; font-weight: 800; }
@@ -1346,8 +1354,8 @@ h1, h2, h3 { font-family: Manrope, 'DM Sans', sans-serif; letter-spacing: -.035e
   .skeleton--card { width: 78vw; max-width: 320px; }
   .dealer-tile { width: 132px; }
   .dealer-tile-logo { width: 80px; height: 80px; }
-  .category-tile { width: 96px; font-size: 13px; }
-  .category-tile-img { width: 96px; height: 76px; }
+  .category-tile { width: 118px; font-size: 13px; }
+  .category-tile > span:last-child { padding: 8px 4px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
