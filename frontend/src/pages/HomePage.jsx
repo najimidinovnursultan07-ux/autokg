@@ -5,7 +5,6 @@ import {
   Building2,
   CalendarDays,
   ChevronRight,
-  Crown,
   Flame,
   Leaf,
   Search,
@@ -23,7 +22,9 @@ import { getDealers } from '../api/dealers.js'
 import AdBanner from '../components/ads/AdBanner.jsx'
 import CarCard from '../components/cars/CarCard.jsx'
 import { EmptyState, ErrorState } from '../components/common/States.jsx'
+import PremiumDealers from '../components/home/PremiumDealers.jsx'
 import Shelf, { ShelfSkeleton } from '../components/home/Shelf.jsx'
+import { initials, tileColor } from '../utils/dealerTile.js'
 import { getErrorMessage } from '../utils/errors.js'
 import { VEHICLE_TYPES } from '../utils/vehicles.js'
 import coupeImg from '../assets/body-types/coupe.webp'
@@ -56,17 +57,16 @@ const QUICK_FILTERS = [
 ]
 
 const DEALER_SHELVES = 3
-const PREMIUM_LIMIT = 4
+const PREMIUM_LIMIT = 12
 
-// Стабильный цвет плитки салона без логотипа
-function tileColor(name = '') {
-  const palette = ['#1f2937', '#b91c1c', '#1d4ed8', '#047857', '#7c3aed', '#c2410c', '#0f766e']
-  const hash = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
-  return palette[hash % palette.length]
-}
-
-function initials(name = '') {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+// Случайный порядок премиум-салонов при каждом заходе: никто не всегда последний
+function shuffle(items) {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
 }
 
 export default function HomePage() {
@@ -77,6 +77,7 @@ export default function HomePage() {
   const [dealers, setDealers] = useState([])
   const [brands, setBrands] = useState([])
   const [dealerCars, setDealerCars] = useState({})
+  const [premiumSlugs, setPremiumSlugs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showTop, setShowTop] = useState(false)
@@ -100,13 +101,14 @@ export default function HomePage() {
 
       // Ленты по самым крупным салонам
       const withCars = sortedDealers.filter((d) => d.car_count > 0)
-      const premium = withCars.filter((d) => d.is_featured).slice(0, PREMIUM_LIMIT)
+      const premium = shuffle(withCars.filter((d) => d.is_featured)).slice(0, PREMIUM_LIMIT)
       const regular = withCars.filter((d) => !d.is_featured).slice(0, DEALER_SHELVES)
       const featured = [...premium, ...regular]
       const pages = await Promise.all(
         featured.map((d) => listCars({ dealer: d.slug, page_size: 10 }).catch(() => ({ results: [] }))),
       )
       setDealerCars(Object.fromEntries(featured.map((d, i) => [d.slug, pages[i].results || []])))
+      setPremiumSlugs(premium.map((d) => d.slug))
     } catch (err) {
       setError(getErrorMessage(err, 'Не удалось загрузить объявления.'))
     } finally {
@@ -126,7 +128,9 @@ export default function HomePage() {
 
 
   const featuredDealers = dealers.filter((d) => !d.is_featured && dealerCars[d.slug]?.length)
-  const premiumDealers = dealers.filter((d) => d.is_featured && dealerCars[d.slug]?.length)
+  const premiumDealers = premiumSlugs
+    .map((slug) => dealers.find((d) => d.slug === slug))
+    .filter((d) => d && dealerCars[d.slug]?.length)
 
   const submitSearch = (event) => {
     event.preventDefault()
@@ -166,35 +170,7 @@ export default function HomePage() {
       ) : (
         <>
           {/* Премиум-салоны (тариф «Премиум») — отдельный блок с их машинами */}
-          {premiumDealers.length > 0 && (
-            <section className="premium-block" aria-labelledby="premium-title">
-              <div className="container premium-block-head">
-                <span className="eyebrow"><Crown size={14} /> Премиум-салоны</span>
-                <h2 id="premium-title">Проверенные салоны AutoBuy</h2>
-              </div>
-              {premiumDealers.map((d) => (
-                <Shelf
-                  key={d.slug}
-                  title={(
-                    <>
-                      {d.name}
-                      <BadgeCheck size={17} className="verified-mark" aria-label="Проверенный дилер" />
-                      <small className="premium-shelf-meta">{d.car_count} авто{d.city_name ? ` · ${d.city_name}` : ''}{d.reviews_count ? ` · ★ ${Number(d.rating).toFixed(1)}` : ''}</small>
-                    </>
-                  )}
-                  icon={(
-                    <span className="shelf-dealer-logo" style={d.logo_url ? undefined : { background: tileColor(d.name) }}>
-                      {d.logo_url ? <img src={resolveMediaUrl(d.logo_url)} alt="" /> : <b>{initials(d.name)}</b>}
-                    </span>
-                  )}
-                  allTo={`/dealers/${d.slug}`}
-                  allLabel="Все авто салона"
-                >
-                  {dealerCars[d.slug].map((car) => <div key={car.id} className="shelf-card"><CarCard car={car} /></div>)}
-                </Shelf>
-              ))}
-            </section>
-          )}
+          {premiumDealers.length > 0 && <PremiumDealers dealers={premiumDealers} carsBySlug={dealerCars} />}
 
           {/* Популярные салоны — плитки-логотипы */}
           <Shelf title="Популярные салоны" allTo="/dealers" variant="dealers">

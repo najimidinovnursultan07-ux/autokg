@@ -1621,6 +1621,19 @@ button.seller-whatsapp { gap: 8px; font-family: inherit; }
 .premium-block-head { margin-bottom: 6px; }
 .premium-block-head .eyebrow { color: #b07a12; }
 .premium-block-head h2 { margin: 6px 0 0; font-size: clamp(22px, 2.6vw, 28px); }
+.premium-tabs {
+  --gutter: max(24px, calc((100% - 1200px) / 2));
+  display: flex; gap: 8px; margin: 14px 0 -8px; padding: 2px var(--gutter) 4px;
+  overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--gutter);
+}
+.premium-tabs::-webkit-scrollbar { display: none; }
+.premium-tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: white; box-shadow: inset 0 0 0 1px #f0dfb6; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.premium-tab:has(.shelf-dealer-logo) { padding-left: 5px; }
+.premium-tab .shelf-dealer-logo { width: 32px; height: 32px; font-size: 11px; }
+.premium-tab:hover { background: #fff3d6; }
+.premium-tab--active, .premium-tab--active:hover { background: #14213d; box-shadow: none; color: white; }
+@media (max-width: 760px) { .premium-tabs { --gutter: max(16px, calc((100% - 600px) / 2)); } }
+@media (max-width: 420px) { .premium-tabs { --gutter: 12px; } }
 .premium-shelf-meta { margin-left: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; }
 @media (max-width: 620px) {
   .premium-shelf-meta { display: block; margin: 2px 0 0; }
