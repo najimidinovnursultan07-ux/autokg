@@ -32,7 +32,7 @@ export function initAnalytics() {
   if (YM_ID) {
     window.ym = window.ym || function ym() { (window.ym.a = window.ym.a || []).push(arguments) }
     window.ym.l = Date.now()
-    window.ym(YM_ID, 'init', { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true })
+    window.ym(YM_ID, 'init', { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: true })
     loadScript('https://mc.yandex.ru/metrika/tag.js')
   }
   // Любая ссылка на WhatsApp (кнопки салонов, наш номер, футер) — отдельная цель
